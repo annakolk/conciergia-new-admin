@@ -96,7 +96,7 @@ function formatDateTime(val) {
 
 function formatAmount(val) {
   if (val == null) return '—'
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 0 }).format(val)
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(val)
 }
 
 watch(() => [filters.search, filters.start_from, filters.start_to, filters.created_from, filters.created_to], debounced)

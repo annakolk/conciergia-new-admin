@@ -102,7 +102,7 @@ function formatDate(val) {
 
 function formatAmount(val) {
   if (val == null) return '—'
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 0 }).format(val)
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(val)
 }
 
 const hasToggle = (key, val) => filters[key] === val
