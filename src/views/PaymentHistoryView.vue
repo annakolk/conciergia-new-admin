@@ -239,13 +239,14 @@ onMounted(fetchHistory)
                     <span class="period-arrow">→</span>
                     {{ formatDate(item.end_date) }}
                   </span>
+                  <span v-if="item.is_current" class="current-tag" title="Current billing period — archived when it renews">Current</span>
                 </td>
 
                 <!-- Amount -->
                 <td class="cell-amount">{{ formatAmount(item.amount) }}</td>
 
                 <!-- Purchased at -->
-                <td class="cell-muted">{{ formatDateTime(item.created_at) }}</td>
+                <td class="cell-muted">{{ item.is_current ? formatDate(item.created_at) : formatDateTime(item.created_at) }}</td>
 
                 <!-- Invoice -->
                 <td>
@@ -542,6 +543,18 @@ onMounted(fetchHistory)
 .period-arrow {
   color: var(--gray-400);
   font-size: 11px;
+}
+
+.current-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #ecefe8;
+  color: #4a5a3c;
+  vertical-align: middle;
 }
 
 /* ── Invoice download (matches the brand billing page's row button) ── */
