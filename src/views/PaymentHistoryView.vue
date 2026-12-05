@@ -96,7 +96,42 @@ function formatDateTime(val) {
 
 function formatAmount(val) {
   if (val == null) return '—'
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(val)
+  return new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(val)
+}
+
+// ── Invoice download (same PDF the brand downloads from /brand/subscriptions) ──
+const downloadingId = ref(null)
+const downloadError = ref(null)
+
+async function downloadInvoice(item) {
+  if (!item?.id || downloadingId.value) return
+  downloadingId.value = item.id
+  downloadError.value = null
+  try {
+    const res = await axios.get(
+      `${import.meta.env.VITE_API_BASE}/users/admin/purchase-history/${item.id}/invoice/`,
+      { responseType: 'blob' },
+    )
+    const disposition = res.headers?.['content-disposition'] || ''
+    const match = disposition.match(/filename="?([^"]+)"?/)
+    const brand = (item.user_brand_name || item.user_email || 'brand').replace(/[^\w.-]+/g, '_')
+    const filename = match?.[1] || `invoice-${brand}-${item.id}.pdf`
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  } catch (err) {
+    // Error bodies come back as a Blob because of responseType: 'blob'
+    let msg = ''
+    try { msg = JSON.parse(await err?.response?.data?.text?.())?.detail || '' } catch { /* not JSON */ }
+    downloadError.value = msg || "Couldn't download that invoice. Please try again."
+  } finally {
+    downloadingId.value = null
+  }
 }
 
 watch(() => [filters.search, filters.start_from, filters.start_to, filters.created_from, filters.created_to], debounced)
@@ -150,6 +185,7 @@ onMounted(fetchHistory)
 
     <!-- Error -->
     <div v-if="error" class="error-banner">{{ error }}</div>
+    <div v-if="downloadError" class="error-banner">{{ downloadError }}</div>
 
     <!-- Table -->
     <div class="table-card">
@@ -168,6 +204,7 @@ onMounted(fetchHistory)
                 <th>Period</th>
                 <th>Amount</th>
                 <th>Purchased</th>
+                <th>Invoice</th>
               </tr>
             </thead>
             <tbody>
@@ -209,6 +246,16 @@ onMounted(fetchHistory)
 
                 <!-- Purchased at -->
                 <td class="cell-muted">{{ formatDateTime(item.created_at) }}</td>
+
+                <!-- Invoice -->
+                <td>
+                  <button
+                    type="button"
+                    class="row-btn"
+                    :disabled="downloadingId === item.id"
+                    @click="downloadInvoice(item)"
+                  >{{ downloadingId === item.id ? 'Preparing…' : 'Download ↓' }}</button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -496,6 +543,22 @@ onMounted(fetchHistory)
   color: var(--gray-400);
   font-size: 11px;
 }
+
+/* ── Invoice download (matches the brand billing page's row button) ── */
+.row-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--white);
+  color: var(--black);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.row-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-dark); }
+.row-btn:disabled { opacity: 0.5; cursor: wait; }
 
 /* ── Empty ── */
 .empty-state {
